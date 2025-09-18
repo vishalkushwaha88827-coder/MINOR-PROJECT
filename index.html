@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Expense Stash — Pro (Local)</title>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- External CSS -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Expense Tracker</h1>
+        <div class="sub">Local edition • Charts • CSV export • Budgets</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button id="exportCsvBtn" class="btn-ghost">Export CSV</button>
+        <button id="importCsvBtn" class="btn-ghost">Import CSV</button>
+        <input id="fileInput" type="file" accept=".csv" style="display:none" />
+        <button id="clearBtn" class="btn-ghost" title="Clear all data">Reset</button>
+      </div>
+    </header>
+
+    <div class="grid cols-3">
+      <!-- LEFT: Dashboard and listing -->
+      <section class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div class="small">Overview</div>
+            <div style="font-size:18px;font-weight:700;margin-top:6px">₹<span id="totalAmount">0.00</span></div>
+            <div class="small" id="periodLabel">All time</div>
+          </div>
+          <div style="text-align:right">
+            <div class="small">Items</div>
+            <div style="font-weight:700;font-size:16px" id="countItems">0</div>
+          </div>
+        </div>
+
+        <div class="top-stats">
+          <div class="stat"><div class="small">This month</div><div id="monthTotal">₹0.00</div></div>
+          <div class="stat"><div class="small">This week</div><div id="weekTotal">₹0.00</div></div>
+          <div class="stat"><div class="small">Average / month</div><div id="avgMonth">₹0.00</div></div>
+        </div>
+
+        <hr style="border:none;height:1px;background:rgba(255,255,255,0.03);margin:12px 0;border-radius:2px">
+
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+          <input id="search" type="text" placeholder="Search title or note..." style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.02);background:transparent;color:inherit" />
+          <select id="filterCat" style="padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.02);background:transparent;color:inherit">
+            <option value="">All categories</option>
+          </select>
+          <input id="fromDate" type="date" style="padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.02);background:transparent;color:inherit" />
+          <input id="toDate" type="date" style="padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.02);background:transparent;color:inherit" />
+        </div>
+
+        <div class="expenses-list" id="expensesList" aria-live="polite"></div>
+      </section>
+
+      <!-- RIGHT: Form + charts + budgets -->
+      <aside style="display:flex;flex-direction:column;gap:12px">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><div class="small">Add expense</div><div style="font-weight:700">Quick add</div></div>
+            <div class="small">Local only</div>
+          </div>
+
+          <div style="margin-top:12px">
+            <div class="form-row">
+              <div>
+                <label>Title</label>
+                <input id="title" type="text" placeholder="Groceries, Uber, Rent..." />
+              </div>
+              <div>
+                <label>Amount (₹)</label>
+                <input id="amount" type="number" step="0.01" placeholder="0.00" />
+              </div>
+            </div>
+
+            <div class="form-row" style="grid-template-columns: 1fr 1fr;">
+              <div>
+                <label>Category</label>
+                <input id="category" type="text" placeholder="Food, Transport..." />
+              </div>
+              <div>
+                <label>Date</label>
+                <input id="date" type="date" />
+              </div>
+            </div>
+
+            <div style="margin-top:8px">
+              <label>Note</label>
+              <textarea id="note" placeholder="Optional note"></textarea>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-top:10px">
+              <button id="addBtn">Add expense</button>
+              <button id="updateBtn" style="display:none;background:#06b6d4">Update</button>
+              <button id="cancelEdit" class="btn-ghost" style="display:none">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card chart-wrap">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><div class="small">Monthly spend</div><div style="font-weight:700">Last 6 months</div></div>
+            <div class="small">Auto</div>
+          </div>
+          <canvas id="lineChart" style="height:200px"></canvas>
+        </div>
+
+        <div class="card chart-wrap">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><div class="small">By category</div><div style="font-weight:700">This year</div></div>
+            <div class="small">Pie</div>
+          </div>
+          <canvas id="pieChart" style="height:200px"></canvas>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><div class="small">Budgets</div><div style="font-weight:700">Per category</div></div>
+            <div class="small">Set & watch</div>
+          </div>
+          <div id="budgetsWrap" style="margin-top:12px"></div>
+          <hr style="border:none;height:1px;background:rgba(255,255,255,0.03);margin:12px 0;border-radius:2px">
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="budgetCat" type="text" placeholder="Category name" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.02);background:transparent;color:inherit" />
+            <input id="budgetAmt" type="number" placeholder="Limit (₹)" style="width:120px;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.02);background:transparent;color:inherit" />
+            <button id="setBudget">Set</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <footer>
+      @ 2025 VISHAL
+    </footer>
+  </div>
+
+  <!-- External JS -->
+  <script src="script.js"></script>
+</body>
+</html>
+
+
+
